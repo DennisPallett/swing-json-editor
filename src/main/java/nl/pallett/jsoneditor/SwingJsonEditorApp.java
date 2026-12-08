@@ -53,21 +53,6 @@ public class SwingJsonEditorApp {
 //                    JOptionPane.INFORMATION_MESSAGE));
 //            });
             FileOpenIntegration.init(args);
-
-            desktop.setQuitHandler((e, response) -> {
-                int result = JOptionPane.showConfirmDialog(
-                    null,
-                    "Quit application?",
-                    "Quit",
-                    JOptionPane.YES_NO_OPTION
-                );
-
-                if (result == JOptionPane.YES_OPTION) {
-                    response.performQuit();
-                } else {
-                    response.cancelQuit();
-                }
-            });
         }
     }
 }

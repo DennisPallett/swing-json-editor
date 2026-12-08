@@ -13,8 +13,10 @@ import java.awt.event.ContainerAdapter;
 import java.awt.event.ContainerEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EventListener;
+import java.util.List;
 import java.util.Optional;
 
 public class EditorTabbedPane extends JTabbedPane implements EditorTabbedView {
@@ -33,6 +35,17 @@ public class EditorTabbedPane extends JTabbedPane implements EditorTabbedView {
     @Override
     public @Nullable EditorPanelView getActiveEditorPanel() {
         return (EditorPanelView) this.getSelectedComponent();
+    }
+
+    @Override
+    public List<EditorPanelView> getEditorPanels() {
+        List<EditorPanelView> editorPanels = new ArrayList<>();
+        for (int i = 0; i < getTabCount(); i++) {
+            if (getComponentAt(i) instanceof EditorPanelView editorPanelView) {
+                editorPanels.add(editorPanelView);
+            }
+        }
+        return editorPanels;
     }
 
     @Override
@@ -70,12 +83,18 @@ public class EditorTabbedPane extends JTabbedPane implements EditorTabbedView {
 
         // use custom component as "tab"
         int index = indexOfComponent(editorPanel);
-        setTabComponentAt(index, new IDETab(this, editorDocument));
+        setTabComponentAt(index, new IDETab(this, editorPanel, editorDocument));
 
         // select new tab
         setSelectedIndex(index);
 
         return editorPanel;
+    }
+
+    public void closeTab(EditorPanel editorPanel) {
+        if (editorManager.requestCloseDocument(editorPanel)) {
+            remove(editorPanel);
+        }
     }
 
     @Override

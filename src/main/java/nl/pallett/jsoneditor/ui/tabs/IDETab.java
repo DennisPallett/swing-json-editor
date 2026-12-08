@@ -1,6 +1,7 @@
 package nl.pallett.jsoneditor.ui.tabs;
 
 import nl.pallett.jsoneditor.model.EditorDocument;
+import nl.pallett.jsoneditor.ui.editor.EditorPanel;
 
 import javax.swing.*;
 import java.awt.*;
@@ -13,7 +14,7 @@ public class IDETab extends JPanel {
 
     private final JLabel tabLabel;
 
-    public IDETab(JTabbedPane pane, EditorDocument editorDocument) {
+    public IDETab(EditorTabbedPane pane, EditorPanel editorPanel, EditorDocument editorDocument) {
         setOpaque(false);
         setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
 
@@ -31,10 +32,7 @@ public class IDETab extends JPanel {
 
         closeButton.setText("");
 
-        closeButton.addActionListener(e -> {
-            int i = pane.indexOfTabComponent(IDETab.this);
-            if (i != -1) pane.remove(i);
-        });
+        closeButton.addActionListener(e -> pane.closeTab(editorPanel));
         add(closeButton);
 
         // Fixed hover behavior

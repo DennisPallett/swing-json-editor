@@ -11,6 +11,8 @@ import org.jspecify.annotations.Nullable;
 
 import javax.swing.*;
 import java.awt.*;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 
 public class MainFrame extends JFrame implements MainView {
@@ -20,12 +22,22 @@ public class MainFrame extends JFrame implements MainView {
     public MainFrame() {
         super("Swing JSON Editor");
 
-        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         setSize(1000, 800);
         setLocationRelativeTo(null);
 
         EditorTabbedPane editorTabbedPane = new EditorTabbedPane();
         editorManager = new EditorManager(this, editorTabbedPane);
+
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                if (editorManager.requestCloseAllDocuments()) {
+                    System.exit(0);
+                }
+            }
+        });
+        installQuitHandler();
 
         setJMenuBar(createMenuBar());
 
@@ -35,6 +47,20 @@ public class MainFrame extends JFrame implements MainView {
         editorManager.newDocument();
 
         setVisible(true);
+    }
+
+    private void installQuitHandler() {
+        if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
+            return;
+        }
+
+        Desktop.getDesktop().setQuitHandler((e, response) -> {
+            if (editorManager.requestCloseAllDocuments()) {
+                response.performQuit();
+            } else {
+                response.cancelQuit();
+            }
+        });
     }
 
     private JMenuBar createMenuBar() {
@@ -67,6 +93,25 @@ public class MainFrame extends JFrame implements MainView {
         } else {
             return files[0];
         }
+    }
+
+    @Override
+    public UnsavedChangesChoice showUnsavedChangesDialog(String documentName) {
+        String[] options = {"Save", "Don't Save", "Cancel"};
+        int result = JOptionPane.showOptionDialog(this,
+            "Do you want to save the changes made to \"" + documentName + "\"?",
+            "Unsaved Changes",
+            JOptionPane.YES_NO_CANCEL_OPTION,
+            JOptionPane.WARNING_MESSAGE,
+            null,
+            options,
+            options[0]);
+
+        return switch (result) {
+            case JOptionPane.YES_OPTION -> UnsavedChangesChoice.SAVE;
+            case JOptionPane.NO_OPTION -> UnsavedChangesChoice.DISCARD;
+            default -> UnsavedChangesChoice.CANCEL;
+        };
     }
 
     public static void showError(Exception e) {
