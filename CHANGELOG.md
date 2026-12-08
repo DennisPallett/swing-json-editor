@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
-## [1.4.0] UNRELEASED
+## [1.4.0] 2026-12-08
 ### Added
 - [39](https://github.com/DennisPallett/swing-json-editor/issues/39) Warn about unsaved changes when closing a tab or quitting the app
 
