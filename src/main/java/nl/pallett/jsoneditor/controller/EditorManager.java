@@ -70,7 +70,7 @@ public class EditorManager {
         }
 
         if (editorDocument.getFilePath() == null) {
-            saveFileAs();
+            saveFileAs(editorDocument);
             return;
         }
 
@@ -79,24 +79,54 @@ public class EditorManager {
         } catch (IOException e) {
             // TODO: improve error handling
             MainFrame.showError(e);
+            return;
         }
 
         editorDocument.resetDirtyMark();
     }
 
     public void saveFileAs() {
-        EditorDocument activeDocument = getActiveDocument();
-        if (activeDocument == null) {
+        saveFileAs(getActiveDocument());
+    }
+
+    private void saveFileAs(@Nullable EditorDocument editorDocument) {
+        if (editorDocument == null) {
             return;
         }
 
-        File saveToFile = mainView.showSaveFileDialog(activeDocument.getName());
+        File saveToFile = mainView.showSaveFileDialog(editorDocument.getName());
         if (saveToFile == null) {
             return;
         }
 
-        activeDocument.setFilePath(saveToFile.toPath());
-        saveFile(activeDocument);
+        editorDocument.setFilePath(saveToFile.toPath());
+        saveFile(editorDocument);
+    }
+
+    /**
+     * Determines whether the given editor may be closed. When its document has unsaved changes, the user is asked
+     * whether to save them first.
+     *
+     * @param editorPanelView the editor that is about to be closed
+     * @return true if the editor can be closed, false if closing must be aborted
+     */
+    public boolean requestCloseDocument(EditorPanelView editorPanelView) {
+        EditorDocument editorDocument = editorPanelView.getEditorDocument();
+        if (!editorDocument.isDirty()) {
+            return true;
+        }
+
+        tabbedView.showTab(editorPanelView);
+
+        return switch (mainView.showUnsavedChangesDialog(editorDocument.getName())) {
+            case SAVE -> {
+                saveFile(editorDocument);
+                // still dirty when the save dialog was cancelled or writing failed
+                yield !editorDocument.isDirty();
+            }
+            case DISCARD -> true;
+            default -> false;
+        };
     }
 
     public void openFile(Path file) {
@@ -136,6 +166,21 @@ public class EditorManager {
                 openDocuments.remove(editorDocument);
             }
         }
+    }
+
+    /**
+     * Determines whether all open editors may be closed, asking the user about each document with unsaved changes.
+     * Stops at the first editor for which closing is aborted.
+     *
+     * @return true if all editors can be closed, false if closing must be aborted
+     */
+    public boolean requestCloseAllDocuments() {
+        for (EditorPanelView editorPanelView : tabbedView.getEditorPanels()) {
+            if (!requestCloseDocument(editorPanelView)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public @Nullable EditorDocument getActiveDocument() {

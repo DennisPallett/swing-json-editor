@@ -17,6 +17,8 @@
 
     <jspecify.version>1.0.0</jspecify.version>
     <junit.version>5.11.0</junit.version>
+    <mockito.version>5.23.0</mockito.version>
+    <byte-buddy.version>1.17.7</byte-buddy.version>
     <kotlin.version>2.2.20</kotlin.version>
   </properties>
 
@@ -33,6 +35,12 @@
         <version>${junit.version}</version>
         <type>pom</type>
         <scope>import</scope>
+      </dependency>
+      <dependency>
+        <!-- jackson-databind pulls in an older byte-buddy that does not support current JDKs, breaking Mockito -->
+        <groupId>net.bytebuddy</groupId>
+        <artifactId>byte-buddy</artifactId>
+        <version>${byte-buddy.version}</version>
       </dependency>
 
       <dependency>
@@ -175,6 +183,12 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>org.mockito</groupId>
+      <artifactId>mockito-core</artifactId>
+      <version>${mockito.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>org.jetbrains.kotlin</groupId>
       <artifactId>kotlin-stdlib-jdk8</artifactId>
       <version>${kotlin.version}</version>
@@ -205,6 +219,10 @@
         <plugin>
           <artifactId>maven-surefire-plugin</artifactId>
           <version>3.3.0</version>
+          <configuration>
+            <!-- current JDKs disallow Mockito attaching its inline mock maker agent at runtime -->
+            <argLine>-javaagent:${org.mockito:mockito-core:jar}</argLine>
+          </configuration>
         </plugin>
         <plugin>
           <artifactId>maven-jar-plugin</artifactId>
@@ -291,6 +309,13 @@
         <artifactId>maven-dependency-plugin</artifactId>
         <version>3.10.0</version>
         <executions>
+          <execution>
+            <!-- exposes ${org.mockito:mockito-core:jar} so surefire can load Mockito as a java agent -->
+            <id>dependency-properties</id>
+            <goals>
+              <goal>properties</goal>
+            </goals>
+          </execution>
           <execution>
             <id>copy-dependencies</id>
             <phase>prepare-package</phase>
